@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="pad">20dp</dimen>
+    <dimen name="gap">14dp</dimen>
+    <dimen name="radius">26dp</dimen>
+</resources>

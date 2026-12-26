@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF07070A</color>
+    <color name="bg_deep">#FF040407</color>
+    <color name="surface">#FF14141E</color>
+    <color name="surface2">#FF1E1E2B</color>
+    <color name="stroke">#22FFFFFF</color>
+    <color name="text">#FFF6F6FA</color>
+    <color name="muted">#FF9C9CB0</color>
+    <color name="purple">#FF9A6BFF</color>
+    <color name="pink">#FFFF4D8D</color>
+    <color name="grad_start">#FF8A5CFF</color>
+    <color name="grad_end">#FFFF4D8D</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>
