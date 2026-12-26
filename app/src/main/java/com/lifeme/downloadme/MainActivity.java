@@ -317,7 +317,12 @@ public class MainActivity extends AppCompatActivity {
         RecyclerView rv = v.findViewById(R.id.rv_formats);
         rv.setLayoutManager(new LinearLayoutManager(this));
         final BottomSheetDialog dialog = new BottomSheetDialog(this);
-        rv.setAdapter(new FormatAdapter(options, o -> {
+        List<Object> rows = new ArrayList<>();
+        rows.add(getString(R.string.section_video));
+        for (Formats.Option o : options) if (o.kind == 0) rows.add(o);
+        rows.add(getString(R.string.section_audio));
+        for (Formats.Option o : options) if (o.kind == 1) rows.add(o);
+        rv.setAdapter(new FormatAdapter(rows, o -> {
             dialog.dismiss();
             startDownload(url, info, o.selector, o.label, o.kind, o.audioFmt);
         }));

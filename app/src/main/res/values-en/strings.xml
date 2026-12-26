@@ -19,11 +19,11 @@
     <string name="choose_quality">Choose quality</string>
     <string name="quality_note">Video is saved with its audio merged into one file.</string>
     <string name="best_quality">Best quality</string>
-    <string name="best_quality_sub">Best video and audio available</string>
-    <string name="audio_m4a">Audio M4A</string>
-    <string name="audio_m4a_sub">Best quality, no re-encoding</string>
-    <string name="audio_mp3">Audio MP3</string>
-    <string name="audio_mp3_sub">Plays everywhere</string>
+    <string name="best_quality_sub">Video + audio · MP4 · best available</string>
+    <string name="audio_m4a">Audio only — M4A</string>
+    <string name="audio_m4a_sub">Sound only, not a video file</string>
+    <string name="audio_mp3">Audio only — MP3</string>
+    <string name="audio_mp3_sub">Sound only, not a video file</string>
     <string name="video_plus_audio">Video + audio</string>
     <string name="video_merge_audio">Video (audio merged in)</string>
     <string name="confirm_question">Download this video?</string>
@@ -56,7 +56,7 @@
     <string name="engine_updating">Downloading the latest version…</string>
     <string name="engine_updated">Engine updated ✓</string>
     <string name="engine_failed">Could not update the engine</string>
-    <string name="version_label">Version 1.2</string>
+    <string name="version_label">Version 1.3</string>
     <string name="invalid_link">That link is not valid</string>
     <string name="notif_channel">Downloads</string>
     <string name="notif_running">Downloading in background</string>
@@ -74,4 +74,6 @@
     <string name="cfg_refreshing">Refreshing rules…</string>
     <string name="cfg_refreshed">Rules updated ✓</string>
     <string name="cfg_refresh_failed">Could not fetch the rules, using the saved copy</string>
+    <string name="section_video">Video (MP4 with audio)</string>
+    <string name="section_audio">Audio only</string>
 </resources>

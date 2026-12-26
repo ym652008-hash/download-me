@@ -5,12 +5,14 @@
   "min_ytdlp": "2025.11.12",
   "engine_check_hours": 24,
   "extractor_args": [],
-  "extra_args": ["--no-mtime"],
+  "extra_args": [
+    "--no-mtime"
+  ],
   "concurrent_fragments": 2,
   "retries": 10,
   "socket_timeout": 20,
-  "best_selector": "bestvideo*+bestaudio[ext=m4a]/bestvideo*+bestaudio/best",
-  "video_suffix": "%s+bestaudio[ext=m4a]/%s+bestaudio",
+  "best_selector": "bv*+bestaudio[ext=m4a]/bv*+bestaudio/bv*",
+  "video_suffix": "%s+bestaudio[ext=m4a]/%s+bestaudio/%s",
   "audio_m4a_selector": "bestaudio[ext=m4a]/bestaudio/best",
   "audio_mp3_selector": "bestaudio/best",
   "merge_format": "mp4",

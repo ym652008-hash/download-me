@@ -19,11 +19,11 @@
     <string name="choose_quality">اختار الجودة</string>
     <string name="quality_note">الفيديو بينزل مع الصوت مدموج في ملف واحد.</string>
     <string name="best_quality">أعلى جودة</string>
-    <string name="best_quality_sub">أحسن فيديو وصوت متاحين</string>
-    <string name="audio_m4a">صوت M4A</string>
-    <string name="audio_m4a_sub">أحسن جودة من غير إعادة ترميز</string>
-    <string name="audio_mp3">صوت MP3</string>
-    <string name="audio_mp3_sub">متوافق مع كل الأجهزة</string>
+    <string name="best_quality_sub">فيديو + صوت · MP4 · أعلى جودة متاحة</string>
+    <string name="audio_m4a">صوت فقط — M4A</string>
+    <string name="audio_m4a_sub">ملف صوت بس، مش فيديو</string>
+    <string name="audio_mp3">صوت فقط — MP3</string>
+    <string name="audio_mp3_sub">ملف صوت بس، مش فيديو</string>
     <string name="video_plus_audio">فيديو + صوت</string>
     <string name="video_merge_audio">فيديو (بينضم مع الصوت)</string>
     <string name="confirm_question">تحب تحمّل الفيديو ده؟</string>
@@ -56,7 +56,7 @@
     <string name="engine_updating">بينزل آخر إصدار…</string>
     <string name="engine_updated">المحرك اتحدّث ✓</string>
     <string name="engine_failed">مقدرناش نحدّث المحرك</string>
-    <string name="version_label">الإصدار 1.2</string>
+    <string name="version_label">الإصدار 1.3</string>
     <string name="invalid_link">اللينك مش صح</string>
     <string name="notif_channel">التحميلات</string>
     <string name="notif_running">بينزل في الخلفية</string>
@@ -74,4 +74,6 @@
     <string name="cfg_refreshing">بنحدّث القواعد…</string>
     <string name="cfg_refreshed">القواعد اتحدّثت ✓</string>
     <string name="cfg_refresh_failed">مقدرناش نجيب القواعد، هنشتغل بالنسخة المحفوظة</string>
+    <string name="section_video">فيديو (MP4 مع الصوت)</string>
+    <string name="section_audio">صوت فقط</string>
 </resources>

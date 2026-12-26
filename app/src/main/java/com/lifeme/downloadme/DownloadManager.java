@@ -163,6 +163,9 @@ public class DownloadManager {
 
             File out = biggest(work);
             if (out == null) throw new Exception("no output file");
+            if (it.kind == 0 && looksAudioOnly(out.getName())) {
+                throw new Exception("requested video but the site only returned audio (no video stream available)");
+            }
             it.totalBytes = out.length();
             it.progress = 99f;
             it.speed = "";
@@ -253,6 +256,11 @@ public class DownloadManager {
         Matcher m = SPEED.matcher(line);
         if (m.find()) return m.group(1) + " " + m.group(2) + "/s";
         return null;
+    }
+
+    private static boolean looksAudioOnly(String name) {
+        String n = name.toLowerCase();
+        return n.endsWith(".m4a") || n.endsWith(".mp3") || n.endsWith(".opus") || n.endsWith(".aac") || n.endsWith(".ogg");
     }
 
     private static File biggest(File dir) {

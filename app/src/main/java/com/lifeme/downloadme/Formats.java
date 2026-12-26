@@ -20,6 +20,7 @@ public class Formats {
         public String audioFmt = "";
         public int kind = 0; // 0 video, 1 audio
         public long size = 0L;
+        public boolean primary = false;
 
         public Option(String label, String sub, String selector, int kind, long size, String audioFmt) {
             this.label = label; this.sub = sub; this.selector = selector;
@@ -43,12 +44,14 @@ public class Formats {
     public static List<Option> build(Context c, VideoInfo info) {
         List<Option> out = new ArrayList<>();
         RemoteConfig cfg = RemoteConfig.peek();
-        String bestSel = cfg != null ? cfg.bestSelector : "bestvideo*+bestaudio[ext=m4a]/bestvideo*+bestaudio/best";
-        String suffix = cfg != null ? cfg.videoSuffix : "%s+bestaudio[ext=m4a]/%s+bestaudio";
+        String bestSel = cfg != null ? cfg.bestSelector : "bv*+bestaudio[ext=m4a]/bv*+bestaudio/bv*";
+        String suffix = cfg != null ? cfg.videoSuffix : "%s+bestaudio[ext=m4a]/%s+bestaudio/%s";
         String m4aSel = cfg != null ? cfg.audioM4a : "bestaudio[ext=m4a]/bestaudio/best";
         String mp3Sel = cfg != null ? cfg.audioMp3 : "bestaudio/best";
-        out.add(new Option(c.getString(R.string.best_quality), c.getString(R.string.best_quality_sub),
-                bestSel, 0, 0L, ""));
+        Option bestOption = new Option(c.getString(R.string.best_quality), c.getString(R.string.best_quality_sub),
+                bestSel, 0, 0L, "");
+        bestOption.primary = true;
+        out.add(bestOption);
 
         List<VideoFormat> list = info.getFormats();
         if (list != null) {
