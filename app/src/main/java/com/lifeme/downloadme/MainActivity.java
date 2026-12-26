@@ -261,7 +261,7 @@ public class MainActivity extends AppCompatActivity {
             updateGrab();
             if (!browserStarted) {
                 browserStarted = true;
-                webview.loadUrl("https://m.youtube.com");
+                webview.loadUrl("https://www.google.com");
             }
         }
     }
@@ -386,7 +386,7 @@ public class MainActivity extends AppCompatActivity {
         String url = extractUrl(raw);
         if (url == null) {
             url = raw.contains(" ") || !raw.contains(".")
-                    ? "https://m.youtube.com/results?search_query=" + android.net.Uri.encode(raw)
+                    ? "https://www.google.com/search?q=" + android.net.Uri.encode(raw)
                     : "https://" + raw;
         }
         videoFound = false;

@@ -56,7 +56,7 @@
     <string name="engine_updating">بينزل آخر إصدار…</string>
     <string name="engine_updated">المحرك اتحدّث ✓</string>
     <string name="engine_failed">مقدرناش نحدّث المحرك</string>
-    <string name="version_label">الإصدار 1.4</string>
+    <string name="version_label">الإصدار 1.5</string>
     <string name="invalid_link">اللينك مش صح</string>
     <string name="notif_channel">التحميلات</string>
     <string name="notif_running">بينزل في الخلفية</string>

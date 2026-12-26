@@ -56,7 +56,7 @@
     <string name="engine_updating">Downloading the latest version…</string>
     <string name="engine_updated">Engine updated ✓</string>
     <string name="engine_failed">Could not update the engine</string>
-    <string name="version_label">Version 1.4</string>
+    <string name="version_label">Version 1.5</string>
     <string name="invalid_link">That link is not valid</string>
     <string name="notif_channel">Downloads</string>
     <string name="notif_running">Downloading in background</string>
