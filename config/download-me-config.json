@@ -11,12 +11,13 @@
   "concurrent_fragments": 2,
   "retries": 10,
   "socket_timeout": 20,
-  "best_selector": "bv*+bestaudio[ext=m4a]/bv*+bestaudio/bv*",
+  "best_selector": "bv*+ba/bv*",
   "video_suffix": "%s+bestaudio[ext=m4a]/%s+bestaudio/%s",
   "audio_m4a_selector": "bestaudio[ext=m4a]/bestaudio/best",
   "audio_mp3_selector": "bestaudio/best",
   "merge_format": "mp4",
   "audio_quality": "0",
   "kill_switch": false,
-  "kill_message": ""
+  "kill_message": "",
+  "height_selector": "bv*[height<=%d]+ba/bv*[height<=%d]/bv*+ba/bv*"
 }

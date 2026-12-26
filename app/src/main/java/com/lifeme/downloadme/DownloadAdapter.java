@@ -19,6 +19,7 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.VH> {
         void onCancel(DownloadItem it);
         void onRetry(DownloadItem it);
         void onOpen(DownloadItem it);
+        void onDelete(DownloadItem it);
     }
 
     private final List<DownloadItem> data;
@@ -42,34 +43,34 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.VH> {
         int p = (int) Math.max(0, Math.min(100, it.progress));
         h.pb.setProgress(p);
 
+        android.content.Context ctx = h.itemView.getContext();
         String status;
         switch (it.status) {
             case DownloadItem.RUNNING:
-                status = h.itemView.getContext().getString(R.string.downloading) + " " + p + "%";
+                status = ctx.getString(R.string.downloading) + " " + p + "%";
                 if (it.speed != null && !it.speed.isEmpty()) status += " · " + it.speed;
                 break;
             case DownloadItem.DONE:
-                status = h.itemView.getContext().getString(R.string.done) + (it.fileName.isEmpty() ? "" : " · " + it.fileName);
+                status = ctx.getString(R.string.done) + (it.fileName.isEmpty() ? "" : " · " + it.fileName);
                 break;
             case DownloadItem.FAILED:
-                if ("unsupported".equals(it.error)) status = h.itemView.getContext().getString(R.string.unsupported_short);
-                else if ("interrupted".equals(it.error)) status = h.itemView.getContext().getString(R.string.failed);
-                else if ("no folder".equals(it.error)) status = h.itemView.getContext().getString(R.string.need_folder);
-                else status = h.itemView.getContext().getString(R.string.failed) + (it.error.isEmpty() ? "" : " · " + it.error);
+                status = ctx.getString(errorRes(it.error));
                 break;
             case DownloadItem.CANCELED:
-                status = h.itemView.getContext().getString(R.string.canceled);
+                status = ctx.getString(R.string.canceled);
                 break;
             default:
-                status = h.itemView.getContext().getString(R.string.queued);
+                status = ctx.getString(R.string.queued);
         }
         String line = status;
         if (it.label != null && !it.label.isEmpty()) line = line + " · " + it.label;
-        if (it.status == DownloadItem.FAILED && it.errorDetail != null && !it.errorDetail.isEmpty()
-                && !it.errorDetail.equals(it.error)) {
-            line = line + "\n" + it.errorDetail;
-        }
+        if ("quality_fallback".equals(it.note)) line = line + "\n" + ctx.getString(R.string.note_quality_fallback);
+        if ("saving".equals(it.note)) line = ctx.getString(R.string.saving);
         h.status.setText(line);
+
+        h.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) { actions.onDelete(it); return true; }
+        });
 
         if (it.status == DownloadItem.RUNNING || it.status == DownloadItem.QUEUED) {
             h.action.setImageResource(R.drawable.ic_close);
@@ -86,6 +87,20 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.VH> {
             h.action.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { actions.onRetry(it); }
             });
+        }
+    }
+
+    private static int errorRes(String code) {
+        if (code == null) return R.string.err_generic;
+        switch (code) {
+            case "format": return R.string.err_format;
+            case "unsupported": return R.string.unsupported_short;
+            case "video_missing": return R.string.err_video_missing;
+            case "login": return R.string.err_login;
+            case "bot": return R.string.err_bot;
+            case "no_folder": return R.string.need_folder;
+            case "interrupted": return R.string.err_interrupted;
+            default: return R.string.err_generic;
         }
     }
 

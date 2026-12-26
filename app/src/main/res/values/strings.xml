@@ -56,7 +56,7 @@
     <string name="engine_updating">بينزل آخر إصدار…</string>
     <string name="engine_updated">المحرك اتحدّث ✓</string>
     <string name="engine_failed">مقدرناش نحدّث المحرك</string>
-    <string name="version_label">الإصدار 1.3</string>
+    <string name="version_label">الإصدار 1.4</string>
     <string name="invalid_link">اللينك مش صح</string>
     <string name="notif_channel">التحميلات</string>
     <string name="notif_running">بينزل في الخلفية</string>
@@ -76,4 +76,26 @@
     <string name="cfg_refresh_failed">مقدرناش نجيب القواعد، هنشتغل بالنسخة المحفوظة</string>
     <string name="section_video">فيديو (MP4 مع الصوت)</string>
     <string name="section_audio">صوت فقط</string>
+    <string name="err_format">الجودة اللي اخترتها مش متاحة للفيديو ده. جرّب جودة تانية.</string>
+    <string name="err_video_missing">الفيديو ده مش متاح للتحميل، الموقع مش بيوفر نسخة فيديو كاملة.</string>
+    <string name="err_generic">مش عارفين نكمّل التحميل دلوقتي. جرّب تاني أو حدّث المحرك من الإعدادات.</string>
+    <string name="err_timeout">الاتصال بطيء أو النت قطع. جرّب تاني.</string>
+    <string name="err_network">مفيش نت أو الموقع مش راضي يستجيب. جرّب تاني.</string>
+    <string name="err_interrupted">التحميل اتقطع. اضغط على الزرار ده عشان تجرّب تاني.</string>
+    <string name="note_quality_fallback">الجودة اللي اخترتها مش متاحة، نزّلنا أفضل جودة متاحة.</string>
+    <string name="delete">حذف</string>
+    <string name="delete_title">حذف الملف</string>
+    <string name="delete_confirm">هيتحذف الملف من مجلد التحميل ومن القائمة. متأكد؟</string>
+    <string name="deleted">الملف اتحذف</string>
+    <string name="delete_failed">الملف مش اتلاقى في المجلد، بس اتحذف من القائمة</string>
+    <string name="nav_browser">تصفح</string>
+    <string name="browser_hint">اكتب لينك أو دوّر</string>
+    <string name="grab_page">حمّل الفيديو من الصفحة دي</string>
+    <string name="grab_found">الفيديو اتلقط — اضغط للتحميل</string>
+    <string name="grab_watch">حمّل الفيديو ده</string>
+    <string name="grab_direct">نزّل الملف المباشر</string>
+    <string name="grab_quality">اختار الجودة (فيديو/صوت)</string>
+    <string name="direct_file">ملف مباشر</string>
+    <string name="err_login">الموقع ده محتاج تسجيل دخول، والتطبيق مش بيسجّل دخول خالص. جرّب حاجة تانية.</string>
+    <string name="err_bot">يوتيوب طلب تأكيد إنك مش روبوت. جرّب تحديث المحرك من الإعدادات.</string>
 </resources>

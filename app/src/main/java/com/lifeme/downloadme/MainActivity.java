@@ -38,9 +38,9 @@ import java.util.regex.Pattern;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final int TAB_HOME = 0, TAB_DOWNLOADS = 1, TAB_SETTINGS = 2;
+    private static final int TAB_HOME = 0, TAB_DOWNLOADS = 1, TAB_SETTINGS = 2, TAB_BROWSER = 3;
 
-    private View screenHome, screenDownloads, screenSettings, screenConfirm, viewLoading;
+    private View screenHome, screenDownloads, screenSettings, screenBrowser, screenConfirm, viewLoading;
     private EditText etUrl;
     private RecyclerView rvDownloads;
     private LinearLayout emptyState;
@@ -48,6 +48,22 @@ public class MainActivity extends AppCompatActivity {
     private ImageView ivThumb;
     private DownloadAdapter dlAdapter;
     private BottomNavigationView nav;
+    private android.webkit.WebView webview;
+    private android.widget.EditText etBrowserUrl;
+    private android.widget.ProgressBar pbBrowser;
+    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabGrab;
+    private boolean videoFound = false;
+    private boolean browserStarted = false;
+    private String mediaCandidate = null;
+    private String pendingDirect = null;
+    private static final String UA_MOBILE =
+            "Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) "
+                    + "Chrome/131.0.0.0 Mobile Safari/537.36";
+    private static final String JS_FIND_MEDIA =
+            "(function(){var q=document.querySelectorAll('video[src],audio[src],video source,audio source,a[href]');"
+                    + "for(var i=0;i<q.length;i++){var e=q[i];var u=e.src||e.href||'';"
+                    + "if(/\\.(mp3|m4a|aac|ogg|wav|flac|opus|mp4|webm|m4v|mov)(\\?|$)/i.test(u))return u;}"
+                    + "return '';})()";
 
     private String pendingUrl;
     private VideoInfo pendingInfo;
@@ -76,6 +92,7 @@ public class MainActivity extends AppCompatActivity {
         screenHome = findViewById(R.id.screen_home);
         screenDownloads = findViewById(R.id.screen_downloads);
         screenSettings = findViewById(R.id.screen_settings);
+        screenBrowser = findViewById(R.id.screen_browser);
         screenConfirm = findViewById(R.id.screen_confirm);
         viewLoading = findViewById(R.id.view_loading);
         etUrl = findViewById(R.id.et_url);
@@ -96,6 +113,7 @@ public class MainActivity extends AppCompatActivity {
         nav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) showTab(TAB_HOME);
+            else if (id == R.id.nav_browser) showTab(TAB_BROWSER);
             else if (id == R.id.nav_downloads) showTab(TAB_DOWNLOADS);
             else showTab(TAB_SETTINGS);
             return true;
@@ -105,6 +123,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onCancel(DownloadItem it) { DownloadManager.get(MainActivity.this).cancel(it); }
             @Override public void onRetry(DownloadItem it) { DownloadManager.get(MainActivity.this).retry(it); startDownloadService(); }
             @Override public void onOpen(DownloadItem it) { openItem(it); }
+            @Override public void onDelete(DownloadItem it) { confirmDelete(it); }
         });
         rvDownloads.setLayoutManager(new LinearLayoutManager(this));
         rvDownloads.setAdapter(dlAdapter);
@@ -119,6 +138,12 @@ public class MainActivity extends AppCompatActivity {
             DocumentFile df = DocumentFile.fromTreeUri(this, uri);
             Prefs.setFolderName(this, df != null && df.getName() != null ? df.getName() : uri.getLastPathSegment());
             refreshSettings();
+            if (pendingDirect != null) {
+                String d = pendingDirect;
+                pendingDirect = null;
+                startDirectDownload(d);
+                return;
+            }
             if (pendingSelector != null && pendingUrl != null) {
                 String sel = pendingSelector, label = pendingLabel, audio = pendingAudio;
                 int kind = pendingKind;
@@ -153,6 +178,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        clearBrowsing();
+        setupBrowser();
         DownloadManager.get(this).addListener(refresh);
         refreshSettings();
         showTab(TAB_HOME);
@@ -168,6 +195,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override protected void onDestroy() {
         DownloadManager.get(this).removeListener(refresh);
+        if (isFinishing()) clearBrowsing();
         super.onDestroy();
     }
 
@@ -225,15 +253,259 @@ public class MainActivity extends AppCompatActivity {
         screenHome.setVisibility(tab == TAB_HOME ? View.VISIBLE : View.GONE);
         screenDownloads.setVisibility(tab == TAB_DOWNLOADS ? View.VISIBLE : View.GONE);
         screenSettings.setVisibility(tab == TAB_SETTINGS ? View.VISIBLE : View.GONE);
+        screenBrowser.setVisibility(tab == TAB_BROWSER ? View.VISIBLE : View.GONE);
         screenConfirm.setVisibility(View.GONE);
         if (tab == TAB_DOWNLOADS) updateEmpty();
         if (tab == TAB_SETTINGS) refreshSettings();
+        if (tab == TAB_BROWSER) {
+            updateGrab();
+            if (!browserStarted) {
+                browserStarted = true;
+                webview.loadUrl("https://m.youtube.com");
+            }
+        }
     }
 
     private void updateEmpty() {
         boolean empty = DownloadManager.get(this).items().isEmpty();
         emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         rvDownloads.setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    private void setupBrowser() {
+        webview = findViewById(R.id.webview);
+        etBrowserUrl = findViewById(R.id.et_browser_url);
+        pbBrowser = findViewById(R.id.pb_browser);
+        fabGrab = findViewById(R.id.fab_grab);
+
+        android.webkit.WebSettings ws = webview.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setLoadWithOverviewMode(true);
+        ws.setUseWideViewPort(true);
+        ws.setMediaPlaybackRequiresUserGesture(true);
+        ws.setSupportMultipleWindows(false);
+        ws.setUserAgentString(UA_MOBILE);
+        ws.setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+        ws.setSaveFormData(false);
+        try { ws.setSavePassword(false); } catch (Throwable ignored) { }
+        ws.setGeolocationEnabled(false);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+        android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(webview, false);
+        webview.setSaveEnabled(false);
+
+        webview.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override public void onProgressChanged(android.webkit.WebView v, int p) {
+                pbBrowser.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
+                pbBrowser.setProgress(p);
+            }
+        });
+
+        webview.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public void onPageStarted(android.webkit.WebView v, String url, android.graphics.Bitmap favicon) {
+                videoFound = false;
+                mediaCandidate = null;
+                updateGrab();
+            }
+
+            @Override public void onPageFinished(android.webkit.WebView v, String url) {
+                pbBrowser.setVisibility(View.GONE);
+                if (url != null && !url.isEmpty()) etBrowserUrl.setText(url);
+                updateGrab();
+                try {
+                    v.evaluateJavascript(JS_FIND_MEDIA, value -> {
+                        String found = cleanJsString(value);
+                        if (found != null && !found.startsWith("http")) found = null;
+                        if (found != null && !found.isEmpty()) {
+                            mediaCandidate = found;
+                            updateGrab();
+                        }
+                    });
+                } catch (Throwable ignored) { }
+            }
+
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(
+                    android.webkit.WebView v, android.webkit.WebResourceRequest req) {
+                try {
+                    String raw = req.getUrl().toString();
+                    String u = raw.toLowerCase();
+                    boolean media = u.contains(".mp3") || u.contains(".m4a") || u.contains(".aac")
+                            || u.contains(".ogg") || u.contains(".opus") || u.contains(".flac")
+                            || u.contains(".mp4") || u.contains(".webm") || u.contains(".m4v")
+                            || u.contains(".m3u8") || u.contains(".mpd") || u.contains("videoplayback");
+                    if (media) {
+                        if (isDirectFile(u) && raw.startsWith("http")) mediaCandidate = raw;
+                        if (!videoFound) {
+                            videoFound = true;
+                            runOnUiThread(() -> updateGrab());
+                        } else if (isDirectFile(u)) {
+                            runOnUiThread(() -> updateGrab());
+                        }
+                    }
+                } catch (Throwable ignored) { }
+                return null;
+            }
+        });
+
+        webview.setDownloadListener((url, ua, cd, mime, len) -> {
+            if (url != null && url.startsWith("http")) fetchAndShowFormats(url);
+        });
+
+        findViewById(R.id.btn_browser_go).setOnClickListener(v -> loadTypedUrl());
+        findViewById(R.id.btn_browser_back).setOnClickListener(v -> {
+            if (webview.canGoBack()) webview.goBack();
+        });
+        etBrowserUrl.setOnEditorActionListener((v, actionId, event) -> {
+            loadTypedUrl();
+            return true;
+        });
+        fabGrab.setOnClickListener(v -> {
+            String url = currentPageUrl();
+            if (url == null) { toast(getString(R.string.empty_url)); return; }
+            if (isLoginPage(url)) { showError(getString(R.string.err_login)); return; }
+            if (isWatchPage(url)) { fetchAndShowFormats(url); return; }
+            if (mediaCandidate != null) { showGrabChooser(url); return; }
+            fetchAndShowFormats(url);
+        });
+    }
+
+    private String currentPageUrl() {
+        String url = webview == null ? null : webview.getUrl();
+        if (url == null || url.isEmpty()) url = etBrowserUrl == null ? null : etBrowserUrl.getText().toString().trim();
+        if (url == null || url.isEmpty()) return null;
+        if (!url.startsWith("http")) return null;
+        return url;
+    }
+
+    private void loadTypedUrl() {
+        String raw = etBrowserUrl.getText().toString().trim();
+        if (raw.isEmpty()) return;
+        String url = extractUrl(raw);
+        if (url == null) {
+            url = raw.contains(" ") || !raw.contains(".")
+                    ? "https://m.youtube.com/results?search_query=" + android.net.Uri.encode(raw)
+                    : "https://" + raw;
+        }
+        videoFound = false;
+        updateGrab();
+        webview.loadUrl(url);
+    }
+
+    private static boolean isDirectFile(String lowerUrl) {
+        return lowerUrl.contains(".mp3") || lowerUrl.contains(".m4a") || lowerUrl.contains(".aac")
+                || lowerUrl.contains(".ogg") || lowerUrl.contains(".opus") || lowerUrl.contains(".flac")
+                || lowerUrl.contains(".mp4") || lowerUrl.contains(".webm") || lowerUrl.contains(".m4v");
+    }
+
+    /** Pages that only exist to authenticate: the app never asks him to sign in. */
+    private static boolean isLoginPage(String url) {
+        if (url == null) return false;
+        String u = url.toLowerCase();
+        return u.contains("accounts.google.com") || u.contains("/login") || u.contains("/signin")
+                || u.contains("/sign_in") || u.contains("/auth") || u.contains("passport.")
+                || u.contains("facebook.com/login") || u.contains("/register") || u.contains("/signup");
+    }
+
+    private static boolean isWatchPage(String url) {
+        if (url == null) return false;
+        String u = url.toLowerCase();
+        return (u.contains("youtube.com/watch") || u.contains("youtu.be/") || u.contains("youtube.com/shorts/")
+                || u.contains("m.youtube.com/watch") || u.contains("facebook.com/") && u.contains("/videos/")
+                || u.contains("tiktok.com/") && u.contains("/video/") || u.contains("instagram.com/") && (u.contains("/reel/") || u.contains("/p/")));
+    }
+
+    private static String cleanJsString(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+        if (s.equals("null") || s.isEmpty()) return null;
+        if (s.startsWith("\"") && s.endsWith("\"") && s.length() > 1) s = s.substring(1, s.length() - 1);
+        s = s.replace("\\/", "/");
+        return s;
+    }
+
+    private void showGrabChooser(final String pageUrl) {
+        final String direct = mediaCandidate;
+        String name = direct == null ? "" : android.net.Uri.parse(direct).getLastPathSegment();
+        String[] items = new String[]{
+                getString(R.string.grab_direct) + (name == null || name.isEmpty() ? "" : " · " + name),
+                getString(R.string.grab_quality)
+        };
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.choose_quality)
+                .setItems(items, (d, which) -> {
+                    if (which == 0 && direct != null) startDirectDownload(direct);
+                    else fetchAndShowFormats(pageUrl);
+                })
+                .show();
+    }
+
+    private void startDirectDownload(String url) {
+        if (Prefs.folderUri(this) == null) {
+            pendingDirect = url;
+            toast(getString(R.string.need_folder));
+            folderLauncher.launch(null);
+            return;
+        }
+        DownloadItem it = new DownloadItem();
+        it.id = UUID.randomUUID().toString().replace("-", "");
+        it.url = url;
+        it.direct = true;
+        it.referer = currentPageUrl();
+        String name = android.net.Uri.parse(url).getLastPathSegment();
+        it.title = name == null ? url : android.net.Uri.decode(name);
+        String lower = url.toLowerCase();
+        it.kind = (lower.contains(".mp3") || lower.contains(".m4a") || lower.contains(".aac")
+                || lower.contains(".ogg") || lower.contains(".opus") || lower.contains(".flac")) ? 1 : 0;
+        it.label = getString(R.string.direct_file);
+        it.status = DownloadItem.QUEUED;
+        it.createdAt = System.currentTimeMillis();
+        DownloadManager.get(this).enqueue(it);
+        startDownloadService();
+        nav.setSelectedItemId(R.id.nav_downloads);
+        showTab(TAB_DOWNLOADS);
+    }
+
+    /** Incognito-style: nothing about browsing is kept on the device. */
+    private void clearBrowsing() {
+        try {
+            android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
+            cm.removeAllCookies(null);
+            cm.flush();
+            android.webkit.WebStorage.getInstance().deleteAllData();
+            android.webkit.WebViewDatabase db = android.webkit.WebViewDatabase.getInstance(this);
+            db.clearFormData();
+            db.clearHttpAuthUsernamePassword();
+            if (webview != null) {
+                webview.clearHistory();
+                webview.clearCache(true);
+                webview.clearFormData();
+                webview.clearSslPreferences();
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private void updateGrab() {
+        if (fabGrab == null) return;
+        String url = currentPageUrl();
+        boolean ready = url != null;
+        fabGrab.setVisibility(ready ? View.VISIBLE : View.GONE);
+        int label;
+        if (isWatchPage(url)) label = R.string.grab_watch;
+        else if (mediaCandidate != null) label = R.string.grab_found;
+        else label = R.string.grab_page;
+        fabGrab.setText(getString(label));
+    }
+
+    @Override public void onBackPressed() {
+        if (screenBrowser != null && screenBrowser.getVisibility() == View.VISIBLE
+                && webview != null && webview.canGoBack()) {
+            webview.goBack();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private void showLoading(int res) {
@@ -282,15 +554,16 @@ public class MainActivity extends AppCompatActivity {
                 });
             } catch (Throwable t) {
                 final String detail = Engine.describe(t);
-                final String friendly = Engine.isReady() ? getString(R.string.unsupported) : getString(R.string.engine_failed);
+                Prefs.setLastError(MainActivity.this, detail);
+                final String friendly = Engine.isReady() ? friendlyError(detail) : getString(R.string.engine_failed);
                 runOnUiThread(() -> {
                     hideLoading();
                     if (forConfirm) {
                         tvConfirmTitle.setText(R.string.unsupported_short);
-                        tvConfirmStatus.setText(friendly + "\n\n" + detail);
+                        tvConfirmStatus.setText(friendly);
                         findViewById(R.id.btn_confirm_yes).setEnabled(false);
                     } else {
-                        showError(friendly, detail);
+                        showError(friendly);
                     }
                     refreshSettings();
                 });
@@ -301,7 +574,7 @@ public class MainActivity extends AppCompatActivity {
     private void fetchAndShowFormats(final String url) {
         RemoteConfig cfg = RemoteConfig.peek();
         if (cfg != null && cfg.killSwitch && cfg.killMessage != null && !cfg.killMessage.isEmpty()) {
-            showError(getString(R.string.unsupported_short), cfg.killMessage);
+            showError(cfg.killMessage);
             return;
         }
         showLoading(Engine.isReady() ? R.string.loading_formats : R.string.loading_engine);
@@ -375,8 +648,12 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 hideLoading();
                 refreshSettings();
-                if (err == null) toast(getString(R.string.engine_updated));
-                else showError(getString(R.string.engine_failed), err);
+                if (err == null) {
+                    toast(getString(R.string.engine_updated));
+                } else {
+                    Prefs.setLastError(MainActivity.this, err);
+                    showError(getString(R.string.engine_failed));
+                }
             });
         }).start();
     }
@@ -386,7 +663,9 @@ public class MainActivity extends AppCompatActivity {
         tvFolder.setText(name == null || name.isEmpty() ? getString(R.string.folder_not_set) : name);
         tvEngine.setText("yt-dlp");
         updateEngineStatus();
-        tvDiag.setText(getString(R.string.diag_label) + ": " + Engine.nativeCheck(this));
+        String lastErr = Prefs.lastError(this);
+        tvDiag.setText(getString(R.string.diag_label) + ": " + Engine.nativeCheck(this)
+                + (lastErr == null || lastErr.isEmpty() ? "" : "\n" + lastErr));
         RemoteConfig cfg = RemoteConfig.get(this);
         String src = "remote".equals(cfg.source) ? getString(R.string.cfg_remote)
                 : "cache".equals(cfg.source) ? getString(R.string.cfg_cached) : getString(R.string.cfg_builtin);
@@ -430,16 +709,63 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
-    private void showError(String friendly, String detail) {
+    /** One short Arabic line for the user; the raw yt-dlp text stays in Settings diagnostics. */
+    private String friendlyError(String raw) {
+        String l = raw == null ? "" : raw.toLowerCase();
+        if (l.contains("requested format") || l.contains("format is not available")) return getString(R.string.err_format);
+        if (l.contains("sign in") || l.contains("login") || l.contains("log in") || l.contains("authentication")
+                || l.contains("cookies") || l.contains("account")) return getString(R.string.err_login);
+        if (l.contains("bot") || l.contains("confirm you")) return getString(R.string.err_bot);
+        if (l.contains("unsupported") || l.contains("unable to extract") || l.contains("not a valid url")) return getString(R.string.unsupported);
+        if (l.contains("timed out") || l.contains("timeout")) return getString(R.string.err_timeout);
+        if (l.contains("getaddrinfo") || l.contains("network") || l.contains("unable to download")) return getString(R.string.err_network);
+        return getString(R.string.err_generic);
+    }
+
+    private void showError(String friendly) {
         try {
             new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle(friendly)
-                    .setMessage(detail)
+                    .setTitle(R.string.unsupported_short)
+                    .setMessage(friendly)
                     .setPositiveButton(R.string.ok, null)
                     .show();
         } catch (Throwable t) {
-            toast(friendly + " " + detail);
+            toast(friendly);
         }
+    }
+
+    private void confirmDelete(final DownloadItem it) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.delete_title)
+                .setMessage(R.string.delete_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> deleteItem(it))
+                .show();
+    }
+
+    private void deleteItem(final DownloadItem it) {
+        final DownloadManager dm = DownloadManager.get(this);
+        if (it.status == DownloadItem.RUNNING || it.status == DownloadItem.QUEUED) dm.cancel(it);
+        new Thread(() -> {
+            boolean fileGone = true;
+            try {
+                String uriStr = Prefs.folderUri(MainActivity.this);
+                if (uriStr != null && it.fileName != null && !it.fileName.isEmpty()) {
+                    DocumentFile tree = DocumentFile.fromTreeUri(MainActivity.this, Uri.parse(uriStr));
+                    DocumentFile f = tree == null ? null : tree.findFile(it.fileName);
+                    if (f != null) fileGone = f.delete();
+                }
+            } catch (Throwable t) {
+                fileGone = false;
+            }
+            final boolean gone = fileGone;
+            runOnUiThread(() -> {
+                dm.remove(it);
+                dlAdapter.notifyDataSetChanged();
+                updateEmpty();
+                toast(getString(gone ? R.string.deleted : R.string.delete_failed));
+            });
+        }).start();
     }
 
     private void openItem(DownloadItem it) {

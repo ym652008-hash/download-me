@@ -21,6 +21,7 @@ public class Formats {
         public int kind = 0; // 0 video, 1 audio
         public long size = 0L;
         public boolean primary = false;
+        public int height = 0;
 
         public Option(String label, String sub, String selector, int kind, long size, String audioFmt) {
             this.label = label; this.sub = sub; this.selector = selector;
@@ -44,8 +45,8 @@ public class Formats {
     public static List<Option> build(Context c, VideoInfo info) {
         List<Option> out = new ArrayList<>();
         RemoteConfig cfg = RemoteConfig.peek();
-        String bestSel = cfg != null ? cfg.bestSelector : "bv*+bestaudio[ext=m4a]/bv*+bestaudio/bv*";
-        String suffix = cfg != null ? cfg.videoSuffix : "%s+bestaudio[ext=m4a]/%s+bestaudio/%s";
+        String bestSel = cfg != null ? cfg.bestSelector : "bv*+ba/bv*";
+        String heightTpl = cfg != null ? cfg.heightSelector : "bv*[height<=%d]+ba/bv*[height<=%d]/bv*+ba/bv*";
         String m4aSel = cfg != null ? cfg.audioM4a : "bestaudio[ext=m4a]/bestaudio/best";
         String mp3Sel = cfg != null ? cfg.audioMp3 : "bestaudio/best";
         Option bestOption = new Option(c.getString(R.string.best_quality), c.getString(R.string.best_quality_sub),
@@ -76,13 +77,16 @@ public class Formats {
                 VideoFormat f = e.getValue();
                 String a = f.getAcodec() == null ? "" : f.getAcodec();
                 boolean muxed = !a.equals("none") && !a.isEmpty();
-                String sel = muxed ? f.getFormatId() : String.format(suffix, f.getFormatId(), f.getFormatId());
-                String label = e.getKey() + "p";
+                int h = e.getKey();
+                String sel = String.format(heightTpl, h, h);
+                String label = h + "p";
                 if (f.getFps() > 30) label += " " + f.getFps() + "fps";
                 long sz = sizeOf(f);
                 if (!muxed && sz > 0) sz += audioSize;
-                out.add(new Option(label, c.getString(muxed ? R.string.video_plus_audio : R.string.video_merge_audio),
-                        sel, 0, sz, ""));
+                Option o = new Option(label, c.getString(muxed ? R.string.video_plus_audio : R.string.video_merge_audio),
+                        sel, 0, sz, "");
+                o.height = h;
+                out.add(o);
             }
             out.add(new Option(c.getString(R.string.audio_m4a), c.getString(R.string.audio_m4a_sub),
                     m4aSel, 1, audioSize, "m4a"));

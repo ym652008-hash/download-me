@@ -15,6 +15,9 @@ public class DownloadItem {
     public String fileName = "";
     public String error = "";
     public String errorDetail = "";
+    public String note = "";
+    public boolean direct = false;
+    public String referer = "";
     public String speed = "";
     public int kind = 0; // 0 video, 1 audio
     public int status = QUEUED;
@@ -27,7 +30,7 @@ public class DownloadItem {
         try {
             o.put("id", id); o.put("url", url); o.put("title", title); o.put("thumb", thumb);
             o.put("label", label); o.put("selector", selector); o.put("audioFmt", audioFmt);
-            o.put("fileName", fileName); o.put("error", error); o.put("errorDetail", errorDetail); o.put("kind", kind);
+            o.put("fileName", fileName); o.put("error", error); o.put("errorDetail", errorDetail); o.put("note", note); o.put("direct", direct); o.put("referer", referer); o.put("kind", kind);
             o.put("status", status); o.put("totalBytes", totalBytes); o.put("createdAt", createdAt);
         } catch (Exception ignored) { }
         return o;
@@ -45,6 +48,9 @@ public class DownloadItem {
         it.fileName = o.optString("fileName", "");
         it.error = o.optString("error", "");
         it.errorDetail = o.optString("errorDetail", "");
+        it.note = o.optString("note", "");
+        it.direct = o.optBoolean("direct", false);
+        it.referer = o.optString("referer", "");
         it.kind = o.optInt("kind", 0);
         it.status = o.optInt("status", QUEUED);
         it.totalBytes = o.optLong("totalBytes", 0L);

@@ -56,7 +56,7 @@
     <string name="engine_updating">Downloading the latest version…</string>
     <string name="engine_updated">Engine updated ✓</string>
     <string name="engine_failed">Could not update the engine</string>
-    <string name="version_label">Version 1.3</string>
+    <string name="version_label">Version 1.4</string>
     <string name="invalid_link">That link is not valid</string>
     <string name="notif_channel">Downloads</string>
     <string name="notif_running">Downloading in background</string>
@@ -76,4 +76,26 @@
     <string name="cfg_refresh_failed">Could not fetch the rules, using the saved copy</string>
     <string name="section_video">Video (MP4 with audio)</string>
     <string name="section_audio">Audio only</string>
+    <string name="err_format">That quality is not available for this video. Try another one.</string>
+    <string name="err_video_missing">This video cannot be downloaded - the site does not serve a complete video file.</string>
+    <string name="err_generic">Could not finish the download. Try again or update the engine in Settings.</string>
+    <string name="err_timeout">The connection is slow or dropped. Try again.</string>
+    <string name="err_network">No internet, or the site is not responding. Try again.</string>
+    <string name="err_interrupted">The download was interrupted. Tap the button to retry.</string>
+    <string name="note_quality_fallback">That quality was not available, so the best available one was downloaded.</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete file</string>
+    <string name="delete_confirm">The file will be removed from the download folder and from the list. Sure?</string>
+    <string name="deleted">File deleted</string>
+    <string name="delete_failed">The file was not found in the folder, but the row is gone</string>
+    <string name="nav_browser">Browse</string>
+    <string name="browser_hint">Type a link or search</string>
+    <string name="grab_page">Download the video on this page</string>
+    <string name="grab_found">Video detected — tap to download</string>
+    <string name="grab_watch">Download this video</string>
+    <string name="grab_direct">Download the direct file</string>
+    <string name="grab_quality">Choose quality (video/audio)</string>
+    <string name="direct_file">Direct file</string>
+    <string name="err_login">This site needs a sign-in, and the app never signs in. Try something else.</string>
+    <string name="err_bot">YouTube asked to confirm you are not a bot. Try updating the engine in Settings.</string>
 </resources>

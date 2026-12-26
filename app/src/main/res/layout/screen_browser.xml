@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screen_browser"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp">
+
+            <ImageButton
+                android:id="@+id/btn_browser_back"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/card_soft"
+                android:padding="9dp"
+                android:src="@drawable/ic_arrow_back"
+                android:contentDescription="@string/nav_browser" />
+
+            <EditText
+                android:id="@+id/et_browser_url"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/field"
+                android:hint="@string/browser_hint"
+                android:imeOptions="actionGo"
+                android:inputType="textUri"
+                android:maxLines="1"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textColor="@color/text"
+                android:textColorHint="@color/muted"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:id="@+id/btn_browser_go"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/btn_gradient"
+                android:padding="9dp"
+                android:src="@drawable/ic_link"
+                android:contentDescription="@string/nav_browser" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/pb_browser"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="100"
+            android:progressDrawable="@drawable/progress_bar"
+            android:visibility="gone" />
+
+        <WebView
+            android:id="@+id/webview"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fab_grab"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="18dp"
+        android:text="@string/grab_page"
+        android:textColor="@color/white"
+        android:visibility="gone"
+        app:backgroundTint="@color/purple"
+        app:icon="@drawable/ic_download"
+        app:iconTint="@color/white" />
+</FrameLayout>

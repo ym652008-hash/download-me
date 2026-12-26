@@ -32,7 +32,8 @@ public class RemoteConfig {
     private static final String KEY_TS = "ts";
 
     // selectors and download rules
-    public String bestSelector = "bestvideo*+bestaudio[ext=m4a]/bestvideo*+bestaudio/best";
+    public String bestSelector = "bv*+ba/bv*";
+    public String heightSelector = "bv*[height<=%d]+ba/bv*[height<=%d]/bv*+ba/bv*";
     public String videoSuffix = "%s+bestaudio[ext=m4a]/%s+bestaudio";
     public String audioM4a = "bestaudio[ext=m4a]/bestaudio/best";
     public String audioMp3 = "bestaudio/best";
@@ -158,6 +159,7 @@ public class RemoteConfig {
 
     private void copyFrom(RemoteConfig o) {
         bestSelector = o.bestSelector;
+        heightSelector = o.heightSelector;
         videoSuffix = o.videoSuffix;
         audioM4a = o.audioM4a;
         audioMp3 = o.audioMp3;
@@ -184,6 +186,8 @@ public class RemoteConfig {
 
             String best = selector(o.optString("best_selector", null));
             String vsuffix = selector(o.optString("video_suffix", null));
+            String hsel = selector(o.optString("height_selector", null));
+            if (hsel != null && !hsel.contains("%d")) return false;
             String m4a = selector(o.optString("audio_m4a_selector", null));
             String mp3 = selector(o.optString("audio_mp3_selector", null));
             String merge = text(o.optString("merge_format", null), 12);
@@ -211,6 +215,7 @@ public class RemoteConfig {
             // commit only after everything validated
             if (best != null) bestSelector = best;
             if (vsuffix != null && vsuffix.contains("%s")) videoSuffix = vsuffix;
+            if (hsel != null) heightSelector = hsel;
             if (m4a != null) audioM4a = m4a;
             if (mp3 != null) audioMp3 = mp3;
             if (merge != null) mergeFormat = merge;

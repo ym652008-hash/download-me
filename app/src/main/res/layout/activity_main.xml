@@ -18,6 +18,7 @@
             android:layout_weight="1">
 
             <include layout="@layout/screen_home" />
+            <include layout="@layout/screen_browser" />
             <include layout="@layout/screen_downloads" />
             <include layout="@layout/screen_settings" />
         </FrameLayout>
