@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.ViewGroup;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -30,6 +31,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.yausername.youtubedl_android.mapper.VideoInfo;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -53,6 +55,18 @@ public class MainActivity extends AppCompatActivity {
     private android.widget.ProgressBar pbBrowser;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabGrab;
     private boolean videoFound = false;
+    private View screenVault;
+    private RecyclerView rvVault;
+    private TextView tvVaultEmpty;
+    private VaultAdapter vaultAdapter;
+    private final List<VaultItem> vaultItems = new ArrayList<>();
+    private int vaultTaps = 0;
+    private long vaultTapStart = 0L;
+    private long vaultLastTap = 0L;
+    private VaultItem pendingExport = null;
+    private ActivityResultLauncher<String[]> pickMedia;
+    private ActivityResultLauncher<androidx.activity.result.IntentSenderRequest> deleteOriginal;
+    private ActivityResultLauncher<String> createDoc;
     private boolean browserStarted = false;
     private String mediaCandidate = null;
     private String pendingDirect = null;
@@ -180,6 +194,7 @@ public class MainActivity extends AppCompatActivity {
 
         clearBrowsing();
         setupBrowser();
+        setupVault();
         DownloadManager.get(this).addListener(refresh);
         refreshSettings();
         showTab(TAB_HOME);
@@ -270,6 +285,362 @@ public class MainActivity extends AppCompatActivity {
         boolean empty = DownloadManager.get(this).items().isEmpty();
         emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         rvDownloads.setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    private void setupVault() {
+        screenVault = findViewById(R.id.screen_vault);
+        rvVault = findViewById(R.id.rv_vault);
+        tvVaultEmpty = findViewById(R.id.tv_vault_empty);
+        vaultAdapter = new VaultAdapter(vaultItems, this::showVaultItem);
+        rvVault.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 3));
+        rvVault.setAdapter(vaultAdapter);
+
+        pickMedia = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
+                uris -> { if (uris != null && !uris.isEmpty()) importIntoVault(uris); });
+
+        deleteOriginal = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
+                result -> toast(getString(result.getResultCode() == RESULT_OK
+                        ? R.string.vault_original_deleted : R.string.vault_original_left)));
+
+        createDoc = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.CreateDocument("*/*"),
+                uri -> saveVaultCopy(uri));
+
+        findViewById(R.id.btn_vault_add).setOnClickListener(v -> pickMedia.launch(new String[]{"image/*", "video/*"}));
+        findViewById(R.id.btn_vault_close).setOnClickListener(v -> closeVault());
+
+        View zone = findViewById(R.id.vault_tap_zone);
+        zone.setSoundEffectsEnabled(false);
+        zone.setHapticFeedbackEnabled(false);
+        zone.setOnClickListener(v -> {
+            long now = android.os.SystemClock.elapsedRealtime();
+            // four quick taps only: 1.5s from the first tap, and no gap longer than 0.6s
+            if (vaultTaps == 0 || now - vaultTapStart > 1500 || now - vaultLastTap > 600) {
+                vaultTaps = 0;
+                vaultTapStart = now;
+            }
+            vaultTaps++;
+            vaultLastTap = now;
+            if (vaultTaps >= 4) {
+                vaultTaps = 0;
+                vaultTapStart = 0L;
+                vaultLastTap = 0L;
+                openVault();
+            }
+        });
+    }
+
+    /** Four taps land here: set the passcode the first time, ask for it after that. No recovery. */
+    private void openVault() {
+        if (Prefs.vaultPin(this).isEmpty()) askSetPin();
+        else askUnlock();
+    }
+
+    private android.widget.EditText pinField() {
+        android.widget.EditText et = new android.widget.EditText(this);
+        et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        et.setGravity(android.view.Gravity.CENTER);
+        et.setTextSize(22);
+        et.setPadding(30, 30, 30, 30);
+        return et;
+    }
+
+    private static String pinHash(String salt, String code) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest((salt + ":" + code).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private void askSetPin() {
+        final android.widget.EditText et = pinField();
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.vault_pin_set_title)
+                .setMessage(R.string.vault_pin_set_body)
+                .setView(et)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.ok, (d, w) -> {
+                    String code = et.getText().toString().trim();
+                    if (code.length() < 4) { toast(getString(R.string.vault_pin_short)); askSetPin(); return; }
+                    askConfirmPin(code);
+                })
+                .show();
+    }
+
+    private void askConfirmPin(final String first) {
+        final android.widget.EditText et = pinField();
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.vault_pin_confirm_title)
+                .setView(et)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.ok, (d, w) -> {
+                    String second = et.getText().toString().trim();
+                    if (!second.equals(first)) { toast(getString(R.string.vault_pin_mismatch)); askSetPin(); return; }
+                    String salt = UUID.randomUUID().toString().substring(0, 8);
+                    Prefs.setVaultPin(MainActivity.this, salt + ":" + pinHash(salt, first));
+                    toast(getString(R.string.vault_pin_saved));
+                    openVaultDirect();
+                })
+                .show();
+    }
+
+    private void askUnlock() {
+        final android.widget.EditText et = pinField();
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.vault_pin_enter_title)
+                .setView(et)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.ok, (d, w) -> {
+                    String code = et.getText().toString().trim();
+                    if (checkPin(code)) openVaultDirect();
+                    else toast(getString(R.string.vault_pin_wrong));
+                })
+                .show();
+    }
+
+    private boolean checkPin(String code) {
+        String stored = Prefs.vaultPin(this);
+        int i = stored.indexOf(':');
+        if (i <= 0) return false;
+        String salt = stored.substring(0, i);
+        String hash = stored.substring(i + 1);
+        return hash.equals(pinHash(salt, code));
+    }
+
+    private void openVaultDirect() {
+        refreshVault();
+        screenVault.setVisibility(View.VISIBLE);
+        screenConfirm.setVisibility(View.GONE);
+    }
+
+    private void closeVault() { screenVault.setVisibility(View.GONE); }
+
+    private void refreshVault() {
+        vaultItems.clear();
+        vaultItems.addAll(VaultStore.list(this));
+        vaultAdapter.notifyDataSetChanged();
+        boolean empty = vaultItems.isEmpty();
+        tvVaultEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        rvVault.setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    private void importIntoVault(final List<Uri> uris) {
+        new Thread(() -> {
+            int ok = 0;
+            List<Uri> originals = new ArrayList<>();
+            for (Uri u : uris) {
+                try {
+                    VaultStore.importUri(MainActivity.this, u);
+                    ok++;
+                    originals.add(u);
+                } catch (Throwable ignored) { }
+            }
+            final int imported = ok;
+            runOnUiThread(() -> {
+                refreshVault();
+                if (imported > 0) toast(getString(R.string.vault_imported));
+                if (!originals.isEmpty()) deleteOriginals(originals);
+            });
+        }).start();
+    }
+
+    private void deleteOriginals(List<Uri> uris) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                android.app.PendingIntent pi = android.provider.MediaStore.createDeleteRequest(getContentResolver(), uris);
+                deleteOriginal.launch(new androidx.activity.result.IntentSenderRequest.Builder(pi.getIntentSender()).build());
+                return;
+            } catch (Throwable ignored) { }
+        }
+        new Thread(() -> {
+            int n = 0;
+            for (Uri u : uris) {
+                try { n += getContentResolver().delete(u, null, null); } catch (Throwable ignored) { }
+            }
+            final int deleted = n;
+            runOnUiThread(() -> toast(getString(deleted > 0 ? R.string.vault_original_deleted : R.string.vault_original_left)));
+        }).start();
+    }
+
+    private void showVaultItem(final VaultItem item) {
+        try {
+            File f = VaultStore.file(this, item);
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackgroundColor(getColor(R.color.bg_deep));
+            int pad = (int) (12 * getResources().getDisplayMetrics().density);
+            box.setPadding(pad, pad, pad, pad);
+
+            if (item.video) {
+                android.widget.VideoView vv = new android.widget.VideoView(this);
+                android.widget.MediaController mc = new android.widget.MediaController(this);
+                mc.setAnchorView(vv);
+                vv.setMediaController(mc);
+                vv.setVideoPath(f.getAbsolutePath());
+                box.addView(vv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                vv.start();
+            } else {
+                ImageView iv = new ImageView(this);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iv.setImageBitmap(android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath()));
+                box.addView(iv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            }
+
+            LinearLayout buttons = new LinearLayout(this);
+            buttons.setOrientation(LinearLayout.VERTICAL);
+            buttons.setPadding(0, pad, 0, 0);
+            LinearLayout row1 = new LinearLayout(this);
+            row1.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout row2 = new LinearLayout(this);
+            row2.setOrientation(LinearLayout.HORIZONTAL);
+            buttons.addView(row1);
+            buttons.addView(row2);
+
+            final androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setView(box).create();
+            int bh = (int) (46 * getResources().getDisplayMetrics().density);
+            row1.addView(vaultBtn(getString(R.string.vault_return), bh, () -> { dialog.dismiss(); returnToGallery(item); }),
+                    rowLp(bh, 4));
+            row1.addView(vaultBtn(getString(R.string.vault_share), bh, () -> { dialog.dismiss(); exportItem(item); }),
+                    rowLp(bh, 4));
+            row2.addView(vaultBtn(getString(R.string.delete), bh, () -> { dialog.dismiss(); confirmVaultDelete(item); }),
+                    rowLp(bh, 4));
+            row2.addView(vaultBtn(getString(R.string.close), bh, () -> dialog.dismiss()),
+                    rowLp(bh, 4));
+            box.addView(buttons);
+            dialog.show();
+        } catch (Throwable t) {
+            toast(getString(R.string.err_generic));
+        }
+    }
+
+    private android.widget.Button vaultBtn(String label, int height, final Runnable action) {
+        androidx.appcompat.widget.AppCompatButton b = new androidx.appcompat.widget.AppCompatButton(this);
+        b.setText(label);
+        b.setTextColor(getColor(R.color.text));
+        b.setTextSize(13);
+        b.setBackgroundResource(R.drawable.btn_outline);
+        b.setPadding(0, 0, 0, 0);
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+
+    private LinearLayout.LayoutParams rowLp(int height, int margin) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, height, 1f);
+        lp.setMargins(margin, 0, margin, 0);
+        return lp;
+    }
+
+    /** Puts the item back where the gallery and music apps see it, then removes the vault copy. */
+    private void returnToGallery(final VaultItem item) {
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                File src = VaultStore.file(MainActivity.this, item);
+                String mime = VaultStore.mimeFor(item);
+                android.content.ContentValues cv = new android.content.ContentValues();
+                cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, item.name);
+                cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, galleryDir(item));
+                }
+                Uri collection;
+                if (item.audio) collection = android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+                else if (item.video) collection = android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                else collection = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+
+                Uri target = getContentResolver().insert(collection, cv);
+                if (target != null) {
+                    java.io.InputStream in = new java.io.FileInputStream(src);
+                    java.io.OutputStream out = getContentResolver().openOutputStream(target);
+                    long written = 0;
+                    if (out != null) {
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); written += n; }
+                        out.flush();
+                        out.close();
+                    }
+                    in.close();
+                    ok = written == src.length();
+                }
+                if (ok) VaultStore.delete(MainActivity.this, item);
+            } catch (Throwable ignored) { }
+            final boolean done = ok;
+            runOnUiThread(() -> {
+                if (done) {
+                    refreshVault();
+                    toast(getString(R.string.vault_returned));
+                } else {
+                    toast(getString(R.string.vault_return_failed));
+                }
+            });
+        }).start();
+    }
+
+    private String galleryDir(VaultItem item) {
+        if (item.audio) return android.os.Environment.DIRECTORY_MUSIC + "/Download me";
+        if (item.video) return android.os.Environment.DIRECTORY_MOVIES + "/Download me";
+        return android.os.Environment.DIRECTORY_PICTURES + "/Download me";
+    }
+
+    private void exportItem(VaultItem item) {
+        try {
+            File f = VaultStore.file(this, item);
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType(VaultStore.mimeFor(item));
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, getString(R.string.vault_export)));
+        } catch (Throwable t) {
+            toast(getString(R.string.err_generic));
+        }
+    }
+
+    private void saveVaultCopy(Uri target) {
+        if (target == null || pendingExport == null) return;
+        final VaultItem item = pendingExport;
+        pendingExport = null;
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                File src = VaultStore.file(MainActivity.this, item);
+                java.io.InputStream in = new java.io.FileInputStream(src);
+                java.io.OutputStream out = getContentResolver().openOutputStream(target, "w");
+                if (out != null) {
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.flush();
+                    out.close();
+                    ok = true;
+                }
+                in.close();
+            } catch (Throwable ignored) { }
+            final boolean saved = ok;
+            runOnUiThread(() -> toast(getString(saved ? R.string.vault_imported : R.string.err_generic)));
+        }).start();
+    }
+
+    private void confirmVaultDelete(final VaultItem item) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.delete_title)
+                .setMessage(R.string.vault_delete_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> {
+                    VaultStore.delete(MainActivity.this, item);
+                    refreshVault();
+                    toast(getString(R.string.vault_deleted));
+                })
+                .show();
     }
 
     private void setupBrowser() {
@@ -500,6 +871,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override public void onBackPressed() {
+        if (screenVault != null && screenVault.getVisibility() == View.VISIBLE) {
+            closeVault();
+            return;
+        }
         if (screenBrowser != null && screenBrowser.getVisibility() == View.VISIBLE
                 && webview != null && webview.canGoBack()) {
             webview.goBack();

@@ -56,7 +56,7 @@
     <string name="engine_updating">Downloading the latest version…</string>
     <string name="engine_updated">Engine updated ✓</string>
     <string name="engine_failed">Could not update the engine</string>
-    <string name="version_label">Version 1.5</string>
+    <string name="version_label">Version 1.6</string>
     <string name="invalid_link">That link is not valid</string>
     <string name="notif_channel">Downloads</string>
     <string name="notif_running">Downloading in background</string>
@@ -98,4 +98,27 @@
     <string name="direct_file">Direct file</string>
     <string name="err_login">This site needs a sign-in, and the app never signs in. Try something else.</string>
     <string name="err_bot">YouTube asked to confirm you are not a bot. Try updating the engine in Settings.</string>
+    <string name="vault_title">Vault</string>
+    <string name="vault_add">Add photos or videos</string>
+    <string name="vault_empty">The vault is empty. Tap + and pick photos or videos from the gallery.</string>
+    <string name="vault_export">Export</string>
+    <string name="vault_save">Save to folder</string>
+    <string name="vault_delete_confirm">This removes it from the vault permanently. Sure?</string>
+    <string name="vault_deleted">Removed from the vault</string>
+    <string name="vault_imported">Added to the vault</string>
+    <string name="vault_original_left">Saved in the vault, but delete the original from the gallery yourself</string>
+    <string name="vault_original_deleted">The original was deleted from the gallery</string>
+    <string name="vault_pin_set_title">Vault passcode</string>
+    <string name="vault_pin_set_body">Choose at least 4 digits. There is no recovery if you forget it - the vault locks for good.</string>
+    <string name="vault_pin_confirm_title">Type the passcode again</string>
+    <string name="vault_pin_enter_title">Enter the vault passcode</string>
+    <string name="vault_pin_wrong">Wrong passcode</string>
+    <string name="vault_pin_mismatch">The two passcodes do not match</string>
+    <string name="vault_pin_short">At least 4 digits</string>
+    <string name="vault_pin_saved">Passcode saved</string>
+    <string name="vault_return">Return to gallery</string>
+    <string name="vault_returned">Returned to the gallery and removed from the vault</string>
+    <string name="vault_return_failed">Could not return it to the gallery</string>
+    <string name="vault_share">Share</string>
+    <string name="close">Close</string>
 </resources>

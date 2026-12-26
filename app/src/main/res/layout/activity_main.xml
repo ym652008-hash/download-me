@@ -46,6 +46,7 @@
             app:menu="@menu/nav_main" />
     </LinearLayout>
 
+    <include layout="@layout/screen_vault" />
     <include layout="@layout/screen_confirm" />
     <include layout="@layout/view_loading" />
 </FrameLayout>

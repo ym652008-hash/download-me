@@ -154,5 +154,16 @@
                 android:textColor="@color/muted"
                 android:textSize="13sp" />
         </LinearLayout>
+        <View
+            android:id="@+id/vault_tap_zone"
+            android:layout_width="match_parent"
+            android:layout_height="140dp"
+            android:background="@android:color/transparent"
+            android:clickable="true"
+            android:focusable="false"
+            android:foreground="@null"
+            android:hapticFeedbackEnabled="false"
+            android:soundEffectsEnabled="false"
+            android:stateListAnimator="@null" />
     </LinearLayout>
 </ScrollView>
