@@ -56,7 +56,7 @@
     <string name="engine_updating">Downloading the latest version…</string>
     <string name="engine_updated">Engine updated ✓</string>
     <string name="engine_failed">Could not update the engine</string>
-    <string name="version_label">Version 1.6</string>
+    <string name="version_label">Version 1.7</string>
     <string name="invalid_link">That link is not valid</string>
     <string name="notif_channel">Downloads</string>
     <string name="notif_running">Downloading in background</string>
@@ -121,4 +121,7 @@
     <string name="vault_return_failed">Could not return it to the gallery</string>
     <string name="vault_share">Share</string>
     <string name="close">Close</string>
+    <string name="vault_from_downloads">From downloads</string>
+    <string name="vault_no_downloads">No finished downloads to move</string>
+    <string name="vault_moved">Moved into the vault and removed from downloads</string>
 </resources>

@@ -310,6 +310,7 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btn_vault_add).setOnClickListener(v -> pickMedia.launch(new String[]{"image/*", "video/*"}));
         findViewById(R.id.btn_vault_close).setOnClickListener(v -> closeVault());
+        findViewById(R.id.btn_vault_from_downloads).setOnClickListener(v -> pickFromDownloads());
 
         View zone = findViewById(R.id.vault_tap_zone);
         zone.setSoundEffectsEnabled(false);
@@ -333,6 +334,59 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Four taps land here: set the passcode the first time, ask for it after that. No recovery. */
+    private void pickFromDownloads() {
+        final List<DownloadItem> done = new ArrayList<>();
+        for (DownloadItem it : DownloadManager.get(this).items()) {
+            if (it.status == DownloadItem.DONE && it.fileName != null && !it.fileName.isEmpty()) done.add(it);
+        }
+        if (done.isEmpty()) { toast(getString(R.string.vault_no_downloads)); return; }
+        String[] names = new String[done.size()];
+        for (int i = 0; i < done.size(); i++) {
+            DownloadItem it = done.get(i);
+            names[i] = (it.title == null || it.title.isEmpty() ? it.fileName : it.title) + " · " + it.fileName;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.vault_from_downloads)
+                .setItems(names, (d, w) -> moveDownloadToVault(done.get(w)))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /** Moves one finished download into the vault: file out of the folder, row out of the list. */
+    private void moveDownloadToVault(final DownloadItem item) {
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                String uriStr = Prefs.folderUri(MainActivity.this);
+                if (uriStr == null) throw new Exception("no folder");
+                androidx.documentfile.provider.DocumentFile tree =
+                        androidx.documentfile.provider.DocumentFile.fromTreeUri(MainActivity.this, Uri.parse(uriStr));
+                androidx.documentfile.provider.DocumentFile f = tree == null ? null : tree.findFile(item.fileName);
+                if (f == null) throw new Exception("missing");
+                long srcSize = f.length();
+                java.io.InputStream in = getContentResolver().openInputStream(f.getUri());
+                VaultItem v = VaultStore.importStream(MainActivity.this, item.fileName,
+                        VaultStore.mimeForName(item.fileName), in);
+                if (VaultStore.file(MainActivity.this, v).length() == srcSize) {
+                    f.delete();
+                    ok = true;
+                }
+            } catch (Throwable ignored) { }
+            final boolean done = ok;
+            runOnUiThread(() -> {
+                if (done) {
+                    DownloadManager.get(MainActivity.this).remove(item);
+                    refreshVault();
+                    dlAdapter.notifyDataSetChanged();
+                    updateEmpty();
+                    toast(getString(R.string.vault_moved));
+                } else {
+                    toast(getString(R.string.err_generic));
+                }
+            });
+        }).start();
+    }
+
     private void openVault() {
         if (Prefs.vaultPin(this).isEmpty()) askSetPin();
         else askUnlock();

@@ -62,6 +62,64 @@ public class VaultStore {
         } catch (Throwable ignored) { }
     }
 
+    public static String extFromName(String name) {
+        if (name == null) return "";
+        int dot = name.lastIndexOf('.');
+        if (dot <= 0 || dot >= name.length() - 1) return "";
+        String e = name.substring(dot + 1).toLowerCase();
+        return e.matches("[a-z0-9]{2,5}") ? e : "";
+    }
+
+    public static String mimeForName(String name) {
+        String e = extFromName(name);
+        if (e.equals("mp3")) return "audio/mpeg";
+        if (e.equals("m4a")) return "audio/mp4";
+        if (e.equals("aac")) return "audio/aac";
+        if (e.equals("ogg") || e.equals("opus")) return "audio/ogg";
+        if (e.equals("wav")) return "audio/wav";
+        if (e.equals("flac")) return "audio/flac";
+        if (e.equals("mp4") || e.equals("m4v")) return "video/mp4";
+        if (e.equals("webm")) return "video/webm";
+        if (e.equals("mkv")) return "video/x-matroska";
+        if (e.equals("mov")) return "video/quicktime";
+        if (e.equals("png")) return "image/png";
+        if (e.equals("webp")) return "image/webp";
+        if (e.equals("gif")) return "image/gif";
+        return "image/jpeg";
+    }
+
+    /** Copies an already-open stream into the vault and indexes it. */
+    public static VaultItem importStream(Context c, String displayName, String mime, InputStream in) throws Exception {
+        if (in == null) throw new Exception("cannot open");
+        boolean video = mime.startsWith("video");
+        boolean audio = mime.startsWith("audio");
+        String ext = extFromName(displayName);
+        if (ext.isEmpty()) ext = extFor(mime, Uri.parse("file:///" + (displayName == null ? "x" : displayName)));
+        String id = UUID.randomUUID().toString().replace("-", "");
+        File dest = new File(dir(c), id + "." + ext);
+        FileOutputStream out = new FileOutputStream(dest);
+        byte[] buf = new byte[64 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        out.flush();
+        out.close();
+        in.close();
+
+        VaultItem v = new VaultItem();
+        v.id = id;
+        v.ext = ext;
+        v.mime = mime;
+        v.video = video;
+        v.audio = audio;
+        v.size = dest.length();
+        v.addedAt = System.currentTimeMillis();
+        v.name = displayName == null || displayName.isEmpty() ? ("item." + ext) : displayName;
+        List<VaultItem> items = list(c);
+        items.add(0, v);
+        save(c, items);
+        return v;
+    }
+
     public static VaultItem importUri(Context c, Uri uri) throws Exception {
         ContentResolver cr = c.getContentResolver();
         String mime = cr.getType(uri);
